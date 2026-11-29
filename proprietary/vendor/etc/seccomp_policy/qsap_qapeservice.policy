@@ -69,3 +69,7 @@ gettid: 1
 # added after manual check
 setpriority: 1
 pselect6: 1
+
+# Added for malbec: qsap_qapeservice is killed by minijail ("blocked syscall:
+# lseek" -> SIGSYS -> SIGKILL loop). lseek is safe to allow.
+lseek: 1

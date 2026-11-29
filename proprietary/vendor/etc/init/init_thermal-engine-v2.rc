@@ -1,17 +1,41 @@
 #! /bin/sh
 #
-#Copyright (c) 2021 Qualcomm Technologies, Inc.
-#All Rights Reserved.
-#Confidential and Proprietary - Qualcomm Technologies, Inc.
+# Override for malbec. Factory file has:
+#   - service thermal-engine WITHOUT -c -> v2 binary reads default
+#     /vendor/etc/thermal-engine.conf (v1 format) -> "No platform thermal
+#     config file, exiting" -> sockets /dev/socket/thermal-*-client never
+#     stay alive -> AIDL thermal HAL aborts -> BT waits forever for IThermal.
+#   - on boot_completed: `stop thermal-engine` -> even if we had a good config,
+#     it gets killed right after boot.
+#
+# thermal-switch-engine (init.qcom.rc:517) uses -c ...malbec-${vendor.thermal.mode}.conf
+# and DOES work, but it declares no `socket` directives -> it does not create
+# the /dev/socket/thermal-*-client sockets that AIDL thermal HAL needs.
+#
+# Fix:
+#   * pass -c ...malbec-${vendor.thermal.mode}.conf to thermal-engine, so it
+#     starts with a v2-compatible config;
+#   * keep it running after boot_completed (restart, not stop);
+#   * stop thermal-switch-engine and restart thermal-engine whenever
+#     vendor.thermal.mode changes, because stock init.qcom.rc:524 stops
+#     thermal-engine and starts the socket-less switch-engine there.
 
-service thermal-engine /vendor/bin/thermal-engine-v2
-	class main
-	user root
-	group root
-	socket thermal-send-client stream 0660 system oem_2907
-	socket thermal-recv-client stream 0660 system oem_2907
-	socket thermal-recv-passive-client stream 0660 system oem_2907
-	socket thermal-send-rule stream 0660 system oem_2907
+service thermal-engine /vendor/bin/thermal-engine-v2 -c /vendor/etc/thermal-engine-malbec-${vendor.thermal.mode}.conf
+    class main
+    user root
+    group root
+    socket thermal-send-client stream 0660 system oem_2907
+    socket thermal-recv-client stream 0660 system oem_2907
+    socket thermal-recv-passive-client stream 0660 system oem_2907
+    socket thermal-send-rule stream 0660 system oem_2907
 
 on property:sys.boot_completed=1
-	stop thermal-engine
+    restart thermal-engine
+
+# Stock init.qcom.rc:523-527 stops both engines and starts thermal-switch-engine
+# on any vendor.thermal.mode change. This file is imported from /vendor/etc/init
+# after init.rc's hw import, so these commands run after stock's: keep the
+# socket-declaring thermal-engine and stop the switch-engine, leaving one daemon.
+on property:vendor.thermal.mode=*
+    stop thermal-switch-engine
+    restart thermal-engine
