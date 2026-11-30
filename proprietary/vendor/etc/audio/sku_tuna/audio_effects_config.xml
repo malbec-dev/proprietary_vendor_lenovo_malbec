@@ -18,7 +18,7 @@ SPDX-License-Identifier: BSD-3-Clause-Clear
         <library name="volume_listener" path="libvolumelistener.so"/>
         <!--library name="quasar" path="libquasar.so"/-->
         <!--DOLBY DAP-->
-        <library name="dap" path="libswdapaidl.so"/>
+        <library name="dap" path="libmalbec_dap_bridge.so"/>
         <library name="dvl" path="libdlbvolaidl.so"/>
         <!--DOLBY GAME-->
         <library name="gamedap" path="libswgamedapaidl.so"/>
@@ -87,6 +87,7 @@ SPDX-License-Identifier: BSD-3-Clause-Clear
         <stream type="music">
             <apply effect="music_helper"/>
             <apply effect="dlb_music_listener"/>
+            <apply effect="dap"/>
         </stream>
         <stream type="ring">
             <apply effect="ring_helper"/>
