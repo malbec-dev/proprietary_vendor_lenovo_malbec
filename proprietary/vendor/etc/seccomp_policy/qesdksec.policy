@@ -37,6 +37,7 @@ futex: 1
 readlinkat: 1
 mremap: 1
 pread64: 1
+lseek: 1
 fstatfs: 1
 faccessat: 1
 fcntl: 1
